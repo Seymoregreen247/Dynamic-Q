@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Dynamic Q",
   "short_name": "Dynamic Q",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#06160d",
@@ -12,7 +12,7 @@
       "src": "icons/dynamic-q-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icons/dynamic-q-512.png",
