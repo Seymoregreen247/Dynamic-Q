@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#06160d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dynamic Q"><title>Dynamic Q Lite</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="./icons/dynamic-q-192.png"><link rel="apple-touch-icon" sizes="192x192" href="./icons/dynamic-q-192.png"><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><style>
 *{box-sizing:border-box}body{margin:0;background:#09150f;color:#eff8f1;font:16px system-ui}main{max-width:850px;margin:auto;padding:20px}header{padding:20px 0}h1{font-size:36px;margin:0}small,p{color:#b5c9bd}section{background:#14251b;border:1px solid #34513d;border-radius:16px;padding:18px;margin:14px 0}label{display:block;margin:12px 0 5px}input,select,button{font:inherit;border-radius:8px;padding:12px;width:100%;border:1px solid #47644f}input,select{background:#09150f;color:white}button{background:#a9ef65;color:#10220c;font-weight:bold;cursor:pointer;margin-top:10px}button.secondary{background:#243d2d;color:white}#installApp{max-width:240px}nav{display:flex;gap:8px}nav button{flex:1}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#09150f;padding:15px;border-radius:10px}.metric strong{font-size:30px;display:block}#qr{background:white;padding:16px;width:max-content;max-width:100%;margin:15px auto}#qr img,#qr canvas{max-width:100%}article{border-top:1px solid #34513d;padding:12px 0;overflow-wrap:anywhere}[hidden]{display:none!important}a{color:#a9ef65}#status{white-space:pre-wrap}@media(max-width:480px){nav{flex-wrap:wrap}nav button{min-width:40%}#installApp{max-width:none}}
-#printTemplates{margin-top:20px}#printPreview{display:block;width:100%;max-width:420px;height:auto;margin:12px auto;cursor:crosshair}#printTemplates input[type=range]{padding:0}
+#printTemplates{margin-top:20px}#printPreview{display:block;width:100%;max-width:420px;height:auto;margin:12px auto;cursor:grab;touch-action:none}#printTemplates input[type=range]{padding:0}
 </style></head><body><main><header><small>SEYMORE GREEN / SG4</small><h1>Dynamic Q <span style="color:#a9ef65">Lite</span></h1><p>One code. One neighborhood. Measurable results.</p><button id="installApp" hidden>Install Dynamic Q</button></header><nav><button onclick="page('dash')">Dashboard</button><button onclick="page('create')">Create</button><button onclick="page('settings')">Connect</button></nav><p id="status" role="status"></p>
 <section id="dash"><h2>Campaign dashboard</h2><div class="grid"><div class="metric"><small>Campaigns</small><strong id="count">0</strong></div><div class="metric"><small>Dashboard visits</small><strong id="visits">—</strong></div></div><label>Neighborhood filter</label><input id="filter" placeholder="All neighborhoods" oninput="render()"><button onclick="refresh()">Refresh live results</button><button id="archiveToggle" class="secondary" onclick="toggleArchive()">Show archived</button><button type="button" class="secondary" onclick="exportCampaigns()">Download campaign report (CSV)</button><div id="areas"></div><div id="list"></div></section>
 <section id="create" hidden><h2>Create or update a campaign</h2><label>Neighborhood / town</label><input id="area" list="towns" placeholder="Mission Hill"><datalist id="towns"><option>Mission Hill</option><option>Roslindale</option><option>Hyde Park</option><option>Jamaica Plain</option><option>West Roxbury</option><option>Roxbury</option><option>Dorchester</option><option>Mattapan</option><option>Boston</option></datalist><label>Campaign name</label><input id="name" placeholder="Boston B stickers"><label>Ambassador / promoter (optional)</label><input id="amb" placeholder="Name or referral code"><label>Placement / channel</label><select id="channel"><option>Sticker</option><option>Flyer</option><option>NFC</option><option>Business card</option><option>Social media</option><option>Other</option></select><label>Destination URL</label><input id="dest" type="url" placeholder="https://tshirtsbysg.com/"><button onclick="save()">Save campaign & generate QR</button><button class="secondary" onclick="resetForm()">New campaign</button><div id="output" hidden><div id="qr"></div><p id="link" style="overflow-wrap:anywhere"></p><p id="linkMode"></p><a id="testLink" target="_blank" rel="noopener noreferrer" hidden>Test QR link</a><button onclick="copyLink()">Copy link</button><button onclick="downloadQR('png')">Download QR PNG</button><button onclick="downloadQR('svg')">Download QR SVG</button><button onclick="downloadQR('jpg')">Download QR JPG</button><button onclick="shareQR()">Email / Share QR</button><button onclick="writeNFC()">Write NFC tag</button>
@@ -16,12 +16,11 @@
     <input id="printArtwork" type="file" accept="image/png,image/jpeg" onchange="loadPrintArtwork(this.files[0]); this.value=''">
     <p id="printStatus" role="status"></p>
     <div id="printControls" hidden>
-      <small>Tap the reserved QR spot on the preview, or adjust the position below.</small>
-      <canvas id="printPreview" aria-label="Print layout preview" onclick="movePrintQr(event)"></canvas>
-      <label for="printX">Horizontal position</label>
-      <input id="printX" type="range" min="0" max="100" oninput="adjustPrintQr()">
-      <label for="printY">Vertical position</label>
-      <input id="printY" type="range" min="0" max="100" oninput="adjustPrintQr()">
+      <small>Tap to place the QR, then drag to fine-tune. Arrow keys also move it.</small>
+      <canvas id="printPreview" tabindex="0" aria-label="Print layout preview. Use arrow keys to move the QR."
+        onpointerdown="startPrintDrag(event)" onpointermove="movePrintQr(event)"
+        onpointerup="endPrintDrag(event)" onpointercancel="endPrintDrag(event)"
+        onlostpointercapture="endPrintDrag(event)" onkeydown="nudgePrintQr(event)"></canvas>
       <label for="printSize">QR width in inches</label>
       <input id="printSize" type="range" min="1" max="2.5" step=".05" oninput="adjustPrintQr()">
       <button type="button" class="secondary" onclick="savePrintTemplate()">Save this template</button>
@@ -264,6 +263,8 @@ async function choosePrintFormat(format) {
   const generation = ++printGeneration;
   printFormat = format;
   printArtwork = null;
+  printDrag = null;
+  previewQrBox = null;
   $('printEditor').hidden = false;
   $('printControls').hidden = true;
   printMessage('Looking for your saved template…');
@@ -293,8 +294,6 @@ async function loadPrintArtwork(file, placement = {x: 80, y: 80, size: 1.3}) {
     }
     printArtwork = {file, img};
     printPlacement = {...placement};
-    $('printX').value = placement.x;
-    $('printY').value = placement.y;
     $('printSize').value = placement.size;
     $('printControls').hidden = false;
     refreshPrintPreview();
@@ -308,17 +307,66 @@ async function loadPrintArtwork(file, placement = {x: 80, y: 80, size: 1.3}) {
   }
 }
 
+let printDrag = null;
+let previewQrBox = null;
+
 function adjustPrintQr() {
-  printPlacement = {x: Number($('printX').value), y: Number($('printY').value),
-    size: Number($('printSize').value)};
+  printPlacement.size = Number($('printSize').value);
   refreshPrintPreview();
 }
 
+function printPointer(event) {
+  const canvas = event.currentTarget;
+  const bounds = canvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - bounds.left) / bounds.width * canvas.width,
+    y: (event.clientY - bounds.top) / bounds.height * canvas.height,
+  };
+}
+
+function setPrintPosition(x, y) {
+  printPlacement.x = Math.max(0, Math.min(100, x));
+  printPlacement.y = Math.max(0, Math.min(100, y));
+  refreshPrintPreview();
+}
+
+function startPrintDrag(event) {
+  if (!previewQrBox || printDrag || event.button !== 0) return;
+  const point = printPointer(event);
+  const {x, y, size, labelHeight} = previewQrBox;
+  const onQr = point.x >= x && point.x <= x + size &&
+    point.y >= y - labelHeight && point.y <= y + size;
+  printDrag = {
+    id: event.pointerId,
+    offsetX: onQr ? point.x - (x + size / 2) : 0,
+    offsetY: onQr ? point.y - (y + size / 2) : 0,
+  };
+  event.currentTarget.setPointerCapture(event.pointerId);
+  if (!onQr) movePrintQr(event);
+}
+
 function movePrintQr(event) {
-  const bounds = $('printPreview').getBoundingClientRect();
-  $('printX').value = 100 * (event.clientX - bounds.left) / bounds.width;
-  $('printY').value = 100 * (event.clientY - bounds.top) / bounds.height;
-  adjustPrintQr();
+  if (printDrag?.id !== event.pointerId) return;
+  const point = printPointer(event);
+  const canvas = event.currentTarget;
+  setPrintPosition(100 * (point.x - printDrag.offsetX) / canvas.width,
+    100 * (point.y - printDrag.offsetY) / canvas.height);
+}
+
+function endPrintDrag(event) {
+  if (printDrag?.id === event.pointerId) printDrag = null;
+}
+
+function nudgePrintQr(event) {
+  const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+  if (!Array.isArray(direction) || !previewQrBox) return;
+  event.preventDefault();
+  const canvas = event.currentTarget;
+  const {x, y, size} = previewQrBox;
+  const step = event.shiftKey ? 5 : 1;
+  setPrintPosition((x + size / 2 + direction[0] * step) / canvas.width * 100,
+    (y + size / 2 + direction[1] * step) / canvas.height * 100);
 }
 
 function drawPrintLayout(canvas, dpi) {
@@ -335,6 +383,7 @@ function drawPrintLayout(canvas, dpi) {
     canvas.width * printPlacement.x / 100 - size / 2)));
   const y = Math.round(Math.max(margin + labelHeight, Math.min(canvas.height - size - margin,
     canvas.height * printPlacement.y / 100 - size / 2)));
+  if (canvas.id === 'printPreview') previewQrBox = {x, y, size, labelHeight};
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(printArtwork.img, 0, 0, canvas.width, canvas.height);
