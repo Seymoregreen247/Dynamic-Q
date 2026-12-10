@@ -1,8 +1,34 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#06160d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dynamic Q"><title>Dynamic Q Lite</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="./icons/dynamic-q-192.png"><link rel="apple-touch-icon" sizes="192x192" href="./icons/dynamic-q-192.png"><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><style>
 *{box-sizing:border-box}body{margin:0;background:#09150f;color:#eff8f1;font:16px system-ui}main{max-width:850px;margin:auto;padding:20px}header{padding:20px 0}h1{font-size:36px;margin:0}small,p{color:#b5c9bd}section{background:#14251b;border:1px solid #34513d;border-radius:16px;padding:18px;margin:14px 0}label{display:block;margin:12px 0 5px}input,select,button{font:inherit;border-radius:8px;padding:12px;width:100%;border:1px solid #47644f}input,select{background:#09150f;color:white}button{background:#a9ef65;color:#10220c;font-weight:bold;cursor:pointer;margin-top:10px}button.secondary{background:#243d2d;color:white}#installApp{max-width:240px}nav{display:flex;gap:8px}nav button{flex:1}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#09150f;padding:15px;border-radius:10px}.metric strong{font-size:30px;display:block}#qr{background:white;padding:16px;width:max-content;max-width:100%;margin:15px auto}#qr img,#qr canvas{max-width:100%}article{border-top:1px solid #34513d;padding:12px 0;overflow-wrap:anywhere}[hidden]{display:none!important}a{color:#a9ef65}#status{white-space:pre-wrap}@media(max-width:480px){nav{flex-wrap:wrap}nav button{min-width:40%}#installApp{max-width:none}}
+#printTemplates{margin-top:20px}#printPreview{display:block;width:100%;max-width:420px;height:auto;margin:12px auto;cursor:crosshair}#printTemplates input[type=range]{padding:0}
 </style></head><body><main><header><small>SEYMORE GREEN / SG4</small><h1>Dynamic Q <span style="color:#a9ef65">Lite</span></h1><p>One code. One neighborhood. Measurable results.</p><button id="installApp" hidden>Install Dynamic Q</button></header><nav><button onclick="page('dash')">Dashboard</button><button onclick="page('create')">Create</button><button onclick="page('settings')">Connect</button></nav><p id="status" role="status"></p>
 <section id="dash"><h2>Campaign dashboard</h2><div class="grid"><div class="metric"><small>Campaigns</small><strong id="count">0</strong></div><div class="metric"><small>Dashboard visits</small><strong id="visits">—</strong></div></div><label>Neighborhood filter</label><input id="filter" placeholder="All neighborhoods" oninput="render()"><button onclick="refresh()">Refresh live results</button><button id="archiveToggle" class="secondary" onclick="toggleArchive()">Show archived</button><button type="button" class="secondary" onclick="exportCampaigns()">Download campaign report (CSV)</button><div id="areas"></div><div id="list"></div></section>
-<section id="create" hidden><h2>Create or update a campaign</h2><label>Neighborhood / town</label><input id="area" list="towns" placeholder="Mission Hill"><datalist id="towns"><option>Mission Hill</option><option>Roslindale</option><option>Hyde Park</option><option>Jamaica Plain</option><option>West Roxbury</option><option>Roxbury</option><option>Dorchester</option><option>Mattapan</option><option>Boston</option></datalist><label>Campaign name</label><input id="name" placeholder="Boston B stickers"><label>Ambassador / promoter (optional)</label><input id="amb" placeholder="Name or referral code"><label>Placement / channel</label><select id="channel"><option>Sticker</option><option>Flyer</option><option>NFC</option><option>Business card</option><option>Social media</option><option>Other</option></select><label>Destination URL</label><input id="dest" type="url" placeholder="https://tshirtsbysg.com/"><button onclick="save()">Save campaign & generate QR</button><button class="secondary" onclick="resetForm()">New campaign</button><div id="output" hidden><div id="qr"></div><p id="link" style="overflow-wrap:anywhere"></p><p id="linkMode"></p><a id="testLink" target="_blank" rel="noopener noreferrer" hidden>Test QR link</a><button onclick="copyLink()">Copy link</button><button onclick="downloadQR('png')">Download QR PNG</button><button onclick="downloadQR('svg')">Download QR SVG</button><button onclick="downloadQR('jpg')">Download QR JPG</button><button onclick="shareQR()">Email / Share QR</button><button onclick="writeNFC()">Write NFC tag</button></div></section>
+<section id="create" hidden><h2>Create or update a campaign</h2><label>Neighborhood / town</label><input id="area" list="towns" placeholder="Mission Hill"><datalist id="towns"><option>Mission Hill</option><option>Roslindale</option><option>Hyde Park</option><option>Jamaica Plain</option><option>West Roxbury</option><option>Roxbury</option><option>Dorchester</option><option>Mattapan</option><option>Boston</option></datalist><label>Campaign name</label><input id="name" placeholder="Boston B stickers"><label>Ambassador / promoter (optional)</label><input id="amb" placeholder="Name or referral code"><label>Placement / channel</label><select id="channel"><option>Sticker</option><option>Flyer</option><option>NFC</option><option>Business card</option><option>Social media</option><option>Other</option></select><label>Destination URL</label><input id="dest" type="url" placeholder="https://tshirtsbysg.com/"><button onclick="save()">Save campaign & generate QR</button><button class="secondary" onclick="resetForm()">New campaign</button><div id="output" hidden><div id="qr"></div><p id="link" style="overflow-wrap:anywhere"></p><p id="linkMode"></p><a id="testLink" target="_blank" rel="noopener noreferrer" hidden>Test QR link</a><button onclick="copyLink()">Copy link</button><button onclick="downloadQR('png')">Download QR PNG</button><button onclick="downloadQR('svg')">Download QR SVG</button><button onclick="downloadQR('jpg')">Download QR JPG</button><button onclick="shareQR()">Email / Share QR</button><button onclick="writeNFC()">Write NFC tag</button>
+<details id="printTemplates">
+  <summary>Print Templates</summary>
+  <div class="grid">
+    <button type="button" onclick="choosePrintFormat('flyer')">Add to Flyer · 8.5 × 11</button>
+    <button type="button" onclick="choosePrintFormat('postcard')">Add to Postcard · 4 × 6</button>
+    <button type="button" onclick="choosePrintFormat('card')">Add to 5 × 5 Card</button>
+  </div>
+  <div id="printEditor" hidden>
+    <label for="printArtwork">Canva template artwork (PNG or JPG)</label>
+    <input id="printArtwork" type="file" accept="image/png,image/jpeg" onchange="loadPrintArtwork(this.files[0]); this.value=''">
+    <p id="printStatus" role="status"></p>
+    <div id="printControls" hidden>
+      <small>Tap the reserved QR spot on the preview, or adjust the position below.</small>
+      <canvas id="printPreview" aria-label="Print layout preview" onclick="movePrintQr(event)"></canvas>
+      <label for="printX">Horizontal position</label>
+      <input id="printX" type="range" min="0" max="100" oninput="adjustPrintQr()">
+      <label for="printY">Vertical position</label>
+      <input id="printY" type="range" min="0" max="100" oninput="adjustPrintQr()">
+      <label for="printSize">QR width in inches</label>
+      <input id="printSize" type="range" min="1" max="2.5" step=".05" oninput="adjustPrintQr()">
+      <button type="button" class="secondary" onclick="savePrintTemplate()">Save this template</button>
+      <button type="button" onclick="printCampaign()">Print / Save as PDF</button>
+    </div>
+  </div>
+</details></div></section>
 <section id="settings" hidden><h2>Connect tracking</h2><p>Deploy the included Google Apps Script as a web app. Enter its /exec URL and your private admin token. Until connected, QR codes are direct links and visits cannot be measured.</p><label>Apps Script web app URL</label><input id="endpoint" type="url"><label>Admin token</label><input id="token" type="password" autocomplete="off"><button onclick="connect()">Save & test connection</button><p>Keep the token private. Do not commit it to GitHub. Use Google Sheets as the campaign database; Zapier can watch the Visits tab.</p></section>
 </main><script>
 const $=id=>document.getElementById(id);const archivedIds = new Set(JSON.parse(localStorage.getItem('dqLiteArchivedIds') || '[]'));
@@ -160,6 +186,7 @@ function resetForm(){editing=null;['area','name','amb','dest'].forEach(x=>$(x).v
 function edit(r){editing=r.id;['area','name','amb','channel','dest'].forEach(x=>$(x).value=r[x]||'');page('create');showQR(r)}
 async function save(){let r={id:editing||crypto.randomUUID(),area:$('area').value.trim(),name:$('name').value.trim(),amb:$('amb').value.trim(),channel:$('channel').value,dest:$('dest').value.trim()};if(!r.area||!r.name||!validURL(r.dest)){status('Enter neighborhood, campaign name and a valid http(s) destination.');return}try{if(cfg.url){await api('save',r);r.tracked=true;r.visits=rows.find(row=>row.id===r.id)?.visits||0;status('Saved to live tracking database.')}else{r.tracked=false;status('Saved locally. Direct QR only — no scan tracking.')}}catch(e){status('Not saved: '+e.message);return}rows=rows.filter(x=>x.id!==r.id);rows.push(r);persist();editing=r.id;showQR(r);render()}
 function showQR(row) {
+  printNeighborhood = String(row.area ?? '');
   const tracked = Boolean(row.tracked && cfg.url);
   currentLink = tracked ? cfg.url + '?id=' + encodeURIComponent(row.id) : row.dest;
   $('output').hidden = false;
@@ -179,6 +206,7 @@ function showQR(row) {
   } else {
     status('QR library unavailable. Copy the link instead.');
   }
+  if (printArtwork) refreshPrintPreview();
 }
 async function copyLink(){try{await navigator.clipboard.writeText(currentLink);status('Link copied.')}catch{status('Select and copy the displayed link.')}}
 function qrSVG(){if(!qrCode||!qrCode._oQRCode)return '';let q=qrCode._oQRCode,n=q.getModuleCount(),quiet=4,size=n+quiet*2,p=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p.push('M'+(x+quiet)+' '+(y+quiet)+'h1v1h-1z');return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+size+' '+size+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+p.join('')+'" fill="black"/></svg>'}
@@ -203,5 +231,175 @@ function exportCanvas() {
 function downloadQR(type){let a=document.createElement('a'),name='dynamic-q-'+(editing||'code');if(type==='svg'){let svg=qrSVG();if(!svg){status('SVG could not be created. Generate the QR again.');return}a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download=name+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}let out=exportCanvas();if(!out){status('QR image is not ready yet.');return}let mime=type==='jpg'?'image/jpeg':'image/png';a.href=out.toDataURL(mime,type==='jpg'?.95:undefined);a.download=name+'.'+(type==='jpg'?'jpg':'png');a.click()}
 async function shareQR(){let out=exportCanvas(),subject='Seymore Green QR Code';if(out&&navigator.share){let blob=await new Promise(ok=>out.toBlob(ok,'image/png')),file=blob&&new File([blob],'dynamic-q-'+(editing||'code')+'.png',{type:'image/png'});if(file&&(!navigator.canShare||navigator.canShare({files:[file]}))){try{await navigator.share({title:subject,text:'Scan this QR code or use this link: '+currentLink,files:[file]});status('QR ready to email or share.');return}catch(e){if(e.name==='AbortError')return}}}location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent('Here is your Seymore Green campaign link:\n\n'+currentLink+'\n\nThe QR image can be downloaded from Dynamic Q.')}
 async function writeNFC(){if(!window.NDEFReader){status('NFC writing requires a supported Android browser over HTTPS.');return}try{await new NDEFReader().write({records:[{recordType:'url',data:currentLink}]});status('NFC tag written.')}catch(e){status('NFC write failed: '+e.message)}}
+
+const printFormats = {
+  flyer: {width: 8.5, height: 11},
+  postcard: {width: 4, height: 6},
+  card: {width: 5, height: 5},
+};
+let printFormat, printArtwork, printPlacement, printNeighborhood = '';
+let printGeneration = 0;
+let templateDb;
+
+function templateStore(mode, operation) {
+  templateDb ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open('dynamic-q-print', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('templates');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  }).catch(error => { templateDb = null; throw error; });
+  return templateDb.then(db => new Promise((resolve, reject) => {
+    const transaction = db.transaction('templates', mode);
+    const request = operation(transaction.objectStore('templates'));
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = transaction.onerror = () => reject(transaction.error);
+  }));
+}
+
+function printMessage(message) {
+  $('printStatus').textContent = message;
+}
+
+async function choosePrintFormat(format) {
+  const generation = ++printGeneration;
+  printFormat = format;
+  printArtwork = null;
+  $('printEditor').hidden = false;
+  $('printControls').hidden = true;
+  printMessage('Looking for your saved template…');
+  try {
+    const saved = await templateStore('readonly', store => store.get(format));
+    if (generation !== printGeneration) return;
+    if (saved) return await loadPrintArtwork(saved.artwork, saved.placement);
+    printMessage('Upload artwork at the selected size with space for the QR and neighborhood.');
+  } catch {
+    if (generation === printGeneration) printMessage('Saved templates are unavailable. You can upload and print artwork for this session.');
+  }
+}
+
+async function loadPrintArtwork(file, placement = {x: 80, y: 80, size: 1.3}) {
+  if (!file) return;
+  const generation = ++printGeneration;
+  const format = printFormats[printFormat];
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (generation !== printGeneration) return;
+    if (Math.abs(img.naturalWidth / img.naturalHeight / (format.width / format.height) - 1) > .025) {
+      printMessage('This artwork has a different shape. Export it from Canva at the selected size in portrait orientation.');
+      return;
+    }
+    printArtwork = {file, img};
+    printPlacement = {...placement};
+    $('printX').value = placement.x;
+    $('printY').value = placement.y;
+    $('printSize').value = placement.size;
+    $('printControls').hidden = false;
+    refreshPrintPreview();
+    printMessage(img.naturalWidth < format.width * 150 || img.naturalHeight < format.height * 150
+      ? 'This artwork may print soft. A higher-resolution Canva export will look sharper.'
+      : 'Place the QR, then save the template for reuse.');
+  } catch {
+    if (generation === printGeneration) printMessage('Could not open that artwork. Try a PNG or JPG file.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function adjustPrintQr() {
+  printPlacement = {x: Number($('printX').value), y: Number($('printY').value),
+    size: Number($('printSize').value)};
+  refreshPrintPreview();
+}
+
+function movePrintQr(event) {
+  const bounds = $('printPreview').getBoundingClientRect();
+  $('printX').value = 100 * (event.clientX - bounds.left) / bounds.width;
+  $('printY').value = 100 * (event.clientY - bounds.top) / bounds.height;
+  adjustPrintQr();
+}
+
+function drawPrintLayout(canvas, dpi) {
+  const format = printFormats[printFormat];
+  const qr = exportCanvas();
+  if (!printArtwork || !qr) return false;
+  canvas.width = Math.round(format.width * dpi);
+  canvas.height = Math.round(format.height * dpi);
+  const ctx = canvas.getContext('2d');
+  const size = Math.round(printPlacement.size * dpi);
+  const labelHeight = printNeighborhood ? Math.round(.25 * dpi) : 0;
+  const margin = Math.round(.125 * dpi);
+  const x = Math.round(Math.max(margin, Math.min(canvas.width - size - margin,
+    canvas.width * printPlacement.x / 100 - size / 2)));
+  const y = Math.round(Math.max(margin + labelHeight, Math.min(canvas.height - size - margin,
+    canvas.height * printPlacement.y / 100 - size / 2)));
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(printArtwork.img, 0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(qr, x, y, size, size);
+  if (labelHeight) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x, y - labelHeight, size, labelHeight);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold ' + Math.round(.135 * dpi) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(printNeighborhood, x + size / 2, y - labelHeight / 2, size * .92);
+  }
+  return true;
+}
+
+function refreshPrintPreview() {
+  if (!drawPrintLayout($('printPreview'), 100)) {
+    $('printControls').hidden = true;
+    printMessage('Generate a QR to preview your artwork.');
+  } else {
+    $('printControls').hidden = false;
+  }
+}
+
+async function savePrintTemplate() {
+  if (!printArtwork) return;
+  const format = printFormat;
+  const template = {artwork: printArtwork.file, placement: {...printPlacement}};
+  try {
+    await templateStore('readwrite', store => store.put(template, format));
+    if (format === printFormat) printMessage('Template saved in this browser.');
+  } catch {
+    if (format === printFormat) printMessage('Could not save this template. You can still print it now.');
+  }
+}
+
+function printCampaign() {
+  const canvas = document.createElement('canvas');
+  if (!drawPrintLayout(canvas, 300)) return;
+  const {width, height} = printFormats[printFormat];
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    printMessage('Allow pop-ups for Dynamic Q, then tap Print / Save as PDF again.');
+    return;
+  }
+  printWindow.opener = null;
+  const doc = printWindow.document;
+  doc.title = 'Dynamic Q print proof';
+  const style = doc.createElement('style');
+  style.textContent = '@page{size:' + width + 'in ' + height + 'in;margin:0}' +
+    'body{margin:0}img{display:block;width:' + width + 'in;height:' + height + 'in}' +
+    '@media screen{img{max-width:100%;height:auto}}@media print{button{display:none}}';
+  doc.head.append(style);
+  const button = doc.createElement('button');
+  button.textContent = 'Print / Save as PDF';
+  button.onclick = () => printWindow.print();
+  const img = doc.createElement('img');
+  img.alt = 'Campaign artwork and QR code';
+  img.onload = () => { button.disabled = false; };
+  button.disabled = true;
+  doc.body.append(button, img);
+  img.src = canvas.toDataURL('image/png');
+}
+
 let installPrompt=null;const installButton=$('installApp');window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false});installButton.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();const choice=await installPrompt.userChoice;installPrompt=null;installButton.hidden=true;status(choice.outcome==='accepted'?'Dynamic Q installation started.':'Installation canceled.')});window.addEventListener('appinstalled',()=>{installPrompt=null;installButton.hidden=true;status('Dynamic Q is installed.')});if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>status('Install support could not start. Refresh and try again.')))}render();if(cfg.url)refresh();
 </script></body></html>
