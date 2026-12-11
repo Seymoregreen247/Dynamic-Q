@@ -3,7 +3,12 @@
 #printTemplates{margin-top:20px}#printPreview{display:block;width:100%;max-width:420px;height:auto;margin:12px auto;cursor:grab;touch-action:none}#printTemplates input[type=range]{padding:0}
 </style></head><body><main><header><small>SEYMORE GREEN / SG4</small><h1>Dynamic Q <span style="color:#a9ef65">Lite</span></h1><p>One code. One neighborhood. Measurable results.</p><button id="installApp" hidden>Install Dynamic Q</button></header><nav><button onclick="page('dash')">Dashboard</button><button onclick="page('create')">Create</button><button onclick="page('settings')">Connect</button></nav><p id="status" role="status"></p>
 <section id="dash"><h2>Campaign dashboard</h2><div class="grid"><div class="metric"><small>Campaigns</small><strong id="count">0</strong></div><div class="metric"><small>Dashboard visits</small><strong id="visits">—</strong></div></div><label>Neighborhood filter</label><input id="filter" placeholder="All neighborhoods" oninput="render()"><button onclick="refresh()">Refresh live results</button><button id="archiveToggle" class="secondary" onclick="toggleArchive()">Show archived</button><button type="button" class="secondary" onclick="exportCampaigns()">Download campaign report (CSV)</button><div id="areas"></div><div id="list"></div></section>
-<section id="create" hidden><h2>Create or update a campaign</h2><label>Neighborhood / town</label><input id="area" list="towns" placeholder="Mission Hill"><datalist id="towns"><option>Mission Hill</option><option>Roslindale</option><option>Hyde Park</option><option>Jamaica Plain</option><option>West Roxbury</option><option>Roxbury</option><option>Dorchester</option><option>Mattapan</option><option>Boston</option></datalist><label>Campaign name</label><input id="name" placeholder="Boston B stickers"><label>Ambassador / promoter (optional)</label><input id="amb" placeholder="Name or referral code"><label>Placement / channel</label><select id="channel"><option>Sticker</option><option>Flyer</option><option>NFC</option><option>Business card</option><option>Social media</option><option>Other</option></select><label>Destination URL</label><input id="dest" type="url" placeholder="https://tshirtsbysg.com/"><button onclick="save()">Save campaign & generate QR</button><button class="secondary" onclick="resetForm()">New campaign</button><div id="output" hidden><div id="qr"></div><p id="link" style="overflow-wrap:anywhere"></p><p id="linkMode"></p><a id="testLink" target="_blank" rel="noopener noreferrer" hidden>Test QR link</a><button onclick="copyLink()">Copy link</button><button onclick="downloadQR('png')">Download QR PNG</button><button onclick="downloadQR('svg')">Download QR SVG</button><button onclick="downloadQR('jpg')">Download QR JPG</button><button onclick="shareQR()">Email / Share QR</button><button onclick="writeNFC()">Write NFC tag</button>
+<section id="create" hidden><h2>Create or update a campaign</h2>
+<details>
+  <summary>Start from a campaign preset</summary>
+  <button type="button" class="secondary" onclick="useCampaignPreset('catalog')">SanMar Catalog · Sticker</button>
+  <button type="button" class="secondary" onclick="useCampaignPreset('night-vision')">Night Vision · Flyer</button>
+</details><label>Neighborhood / town</label><input id="area" list="towns" placeholder="Mission Hill"><datalist id="towns"><option>Mission Hill</option><option>Roslindale</option><option>Hyde Park</option><option>Jamaica Plain</option><option>West Roxbury</option><option>Roxbury</option><option>Dorchester</option><option>Mattapan</option><option>Boston</option></datalist><label>Campaign name</label><input id="name" placeholder="Boston B stickers"><label>Ambassador / promoter (optional)</label><input id="amb" placeholder="Name or referral code"><label for="channel">Placement / channel</label><select id="channel" aria-describedby="channelHelp"><option>Sticker</option><option>Flyer</option><option>NFC</option><option>Business card</option><option>Social media</option><option>Other</option></select><small id="channelHelp">Choose where people will find this QR. This labels your reports. Create a separate campaign for each placement you want to count separately.</small><label for="dest">Destination URL</label><input id="dest" type="url" placeholder="https://tshirtsbysg.com/"><button onclick="save()">Save campaign & generate QR</button><button class="secondary" onclick="resetForm()">New campaign</button><div id="output" hidden><div id="qr"></div><p id="link" style="overflow-wrap:anywhere"></p><p id="linkMode"></p><a id="testLink" target="_blank" rel="noopener noreferrer" hidden>Test QR link</a><button onclick="copyLink()">Copy link</button><button onclick="downloadQR('png')">Download QR PNG</button><button onclick="downloadQR('svg')">Download QR SVG</button><button onclick="downloadQR('jpg')">Download QR JPG</button><button onclick="shareQR()">Email / Share QR</button><button onclick="writeNFC()">Write NFC tag</button>
 <details id="printTemplates">
   <summary>Print Templates</summary>
   <div class="grid">
@@ -203,6 +208,21 @@ const remoteIds = new Set(r.rows.map(row => row.id));
 rows = [...rows.filter(row => !row.tracked && !remoteIds.has(row.id)), ...r.rows];
 persist();live=true;status('Live tracking connected.');}catch(e){live=false;status(e.message+' — showing local campaigns.')}render();return live}
 async function connect(){let url=$('endpoint').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){status('Enter a valid Apps Script /exec URL.');return}const token = $('token').value.trim();if(!token){status('Enter your admin token.');return}cfg={url,token};localStorage.setItem('dqLiteCfg',JSON.stringify(cfg));await refresh()}
+const campaignPresets = {
+  catalog: {name: 'SanMar Catalog', channel: 'Sticker'},
+  'night-vision': {name: 'Night Vision', channel: 'Flyer'},
+};
+
+function useCampaignPreset(key) {
+  const preset = campaignPresets[key];
+  resetForm();
+  $('area').value = 'Roslindale';
+  $('name').value = preset.name;
+  $('channel').value = preset.channel;
+  $('dest').focus();
+  status('Add your destination URL, then save to generate a new QR.');
+}
+
 function resetForm(){editing=null;['area','name','amb','dest'].forEach(x=>$(x).value='');$('output').hidden=true}
 function edit(r){editing=r.id;['area','name','amb','channel','dest'].forEach(x=>$(x).value=r[x]||'');page('create');showQR(r)}
 async function save(){let r={id:editing||crypto.randomUUID(),area:$('area').value.trim(),name:$('name').value.trim(),amb:$('amb').value.trim(),channel:$('channel').value,dest:$('dest').value.trim()};if(!r.area||!r.name||!validURL(r.dest)){status('Enter neighborhood, campaign name and a valid http(s) destination.');return}try{if(cfg.url){await api('save',r);r.tracked=true;r.visits=rows.find(row=>row.id===r.id)?.visits||0;status('Saved to live tracking database.')}else{r.tracked=false;status('Saved locally. Direct QR only — no scan tracking.')}}catch(e){status('Not saved: '+e.message);return}rows=rows.filter(x=>x.id!==r.id);rows.push(r);persist();editing=r.id;showQR(r);render()}
