@@ -21,6 +21,14 @@
         onpointerdown="startPrintDrag(event)" onpointermove="movePrintQr(event)"
         onpointerup="endPrintDrag(event)" onpointercancel="endPrintDrag(event)"
         onlostpointercapture="endPrintDrag(event)" onkeydown="nudgePrintQr(event)"></canvas>
+      <fieldset id="printPositionControls" style="border:0;padding:0;margin:0;min-width:0">
+      <legend>Fine placement</legend>
+      <div class="grid">
+        <button type="button" class="secondary" aria-label="Move QR up" onclick="stepPrintQr(0,-1)">↑ Up</button>
+        <button type="button" class="secondary" aria-label="Move QR down" onclick="stepPrintQr(0,1)">↓ Down</button>
+        <button type="button" class="secondary" aria-label="Move QR left" onclick="stepPrintQr(-1,0)">← Left</button>
+        <button type="button" class="secondary" aria-label="Move QR right" onclick="stepPrintQr(1,0)">→ Right</button>
+      </div>
       <label for="printX">Horizontal position</label>
       <input id="printX" type="range" min="0" max="100" step=".1" oninput="adjustPrintQr()">
       <label for="printY">Vertical position</label>
@@ -34,6 +42,9 @@
         <input id="printBackingHeight" type="number" min="0" step=".05" inputmode="decimal" oninput="adjustPrintQr()"></div>
       </div>
       <small>Set a backing dimension to 0 to fit it to the QR and neighborhood label.</small>
+      </fieldset>
+      <button id="printLock" type="button" class="secondary" onclick="togglePrintLock()">Lock QR in place</button>
+      <button type="button" onclick="downloadPrintLayout()">Download finished PNG</button>
       <button type="button" class="secondary" onclick="savePrintTemplate()">Save this template</button>
       <button type="button" onclick="printCampaign()">Print / Save as PDF</button>
     </div>
@@ -305,6 +316,7 @@ async function loadPrintArtwork(file, placement = {x: 80, y: 80, size: 1.3}) {
     }
     printArtwork = {file, img};
     printPlacement = {...placement};
+    updatePrintLock();
     $('printX').value = placement.x;
     $('printY').value = placement.y;
     $('printSize').max = Math.min(format.width - .25, format.height - .5);
@@ -329,6 +341,7 @@ let printDrag = null;
 let previewQrBox = null;
 
 function adjustPrintQr() {
+  if (printPlacement.locked) return;
   const size = $('printSize').valueAsNumber;
   if (Number.isFinite(size) && size > 0) printPlacement.size = Math.max(.75, size);
   printPlacement.backingWidth = Math.max(0, $('printBackingWidth').valueAsNumber || 0);
@@ -346,6 +359,7 @@ function printPointer(event) {
 }
 
 function setPrintPosition(x, y) {
+  if (printPlacement.locked) return;
   printPlacement.x = Math.max(0, Math.min(100, x));
   printPlacement.y = Math.max(0, Math.min(100, y));
   $('printX').value = printPlacement.x;
@@ -354,7 +368,7 @@ function setPrintPosition(x, y) {
 }
 
 function startPrintDrag(event) {
-  if (!previewQrBox || printDrag || event.button !== 0) return;
+  if (printPlacement?.locked || !previewQrBox || printDrag || event.button !== 0) return;
   const point = printPointer(event);
   const {x, y, size, labelHeight} = previewQrBox;
   const onQr = point.x >= x && point.x <= x + size &&
@@ -385,11 +399,32 @@ function nudgePrintQr(event) {
     ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
   if (!Array.isArray(direction) || !previewQrBox) return;
   event.preventDefault();
-  const canvas = event.currentTarget;
+  stepPrintQr(...direction, event.shiftKey ? 5 : 1);
+}
+
+function stepPrintQr(dx, dy, step = 1) {
+  if (!previewQrBox || printPlacement.locked) return;
+  const canvas = $('printPreview');
   const {x, y, size} = previewQrBox;
-  const step = event.shiftKey ? 5 : 1;
-  setPrintPosition((x + size / 2 + direction[0] * step) / canvas.width * 100,
-    (y + size / 2 + direction[1] * step) / canvas.height * 100);
+  setPrintPosition((x + size / 2 + dx * step) / canvas.width * 100,
+    (y + size / 2 + dy * step) / canvas.height * 100);
+}
+
+function updatePrintLock() {
+  const locked = Boolean(printPlacement.locked);
+  $('printPositionControls').disabled = locked;
+  $('printPreview').style.cursor = locked ? 'default' : 'grab';
+  $('printPreview').style.touchAction = locked ? 'auto' : 'none';
+  $('printLock').textContent = locked ? 'Unlock QR placement' : 'Lock QR in place';
+  $('printLock').setAttribute('aria-pressed', String(locked));
+}
+
+function togglePrintLock() {
+  if (!printPlacement || !printArtwork) return;
+  printPlacement.locked = !printPlacement.locked;
+  printDrag = null;
+  updatePrintLock();
+  printMessage(printPlacement.locked ? 'QR locked. Download or print when ready.' : 'QR unlocked. Drag or use the arrows.');
 }
 
 function drawPrintLayout(canvas, dpi) {
@@ -451,6 +486,19 @@ async function savePrintTemplate() {
   } catch {
     if (format === printFormat) printMessage('Could not save this template. You can still print it now.');
   }
+}
+
+function downloadPrintLayout() {
+  const canvas = document.createElement('canvas');
+  if (!drawPrintLayout(canvas, 300)) return;
+  const name = [printNeighborhood, printFormat].filter(Boolean).join('-')
+    .replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+  const link = document.createElement('a');
+  link.href = canvas.toDataURL('image/png');
+  link.download = 'dynamic-q-' + name + '.png';
+  document.body.append(link);
+  link.click();
+  link.remove();
 }
 
 function printCampaign() {
